@@ -12,7 +12,7 @@
   ],
   "feature_dim": 1812,
   "pca_components": 100,
-  "best_C": 0.01,
+  "best_C": 0.003,
   "best_knn": {
     "k": 25,
     "weights": "distance"
@@ -20,9 +20,12 @@
   "test_accuracy": {
     "logistic_regression": 0.3333333333333333,
     "knn": 0.24444444444444444,
-    "kmeans_mapped": 0.3288888888888889
+    "kmeans_mapped": 0.3288888888888889,
+    "majority_baseline": 0.2
   },
-  "silhouette": 0.04672056436538696,
+  "silhouette_train": 0.04211530461907387,
+  "ari_test": 0.04575310997332918,
+  "nmi_test": 0.09721111687205304,
   "cluster_mapping": {
     "0": "Bacterial Blight",
     "1": "Brown Streak Disease",
@@ -35,5 +38,57 @@
     "validation": 225,
     "test": 225
   },
-  "n_images": 1500
+  "n_images": 1500,
+  "ablations": [
+    {
+      "features": "colour only, no PCA, C=0.01",
+      "dim": 48,
+      "val_accuracy": 0.3378
+    },
+    {
+      "features": "colour only, no PCA, C=0.003",
+      "dim": 48,
+      "val_accuracy": 0.3289
+    },
+    {
+      "features": "colour only, no PCA, C=0.03",
+      "dim": 48,
+      "val_accuracy": 0.3156
+    },
+    {
+      "features": "HOG + colour, no PCA, C=0.003",
+      "dim": 1812,
+      "val_accuracy": 0.3111
+    },
+    {
+      "features": "HOG only, no PCA, C=0.003",
+      "dim": 1764,
+      "val_accuracy": 0.2933
+    },
+    {
+      "features": "HOG + colour, no PCA, C=0.01",
+      "dim": 1812,
+      "val_accuracy": 0.2844
+    },
+    {
+      "features": "HOG + colour, no PCA, C=0.03",
+      "dim": 1812,
+      "val_accuracy": 0.28
+    },
+    {
+      "features": "HOG only, no PCA, C=0.03",
+      "dim": 1764,
+      "val_accuracy": 0.2711
+    },
+    {
+      "features": "HOG only, no PCA, C=0.01",
+      "dim": 1764,
+      "val_accuracy": 0.2667
+    },
+    {
+      "features": "majority class",
+      "dim": 1,
+      "val_accuracy": 0.2
+    }
+  ]
 }
