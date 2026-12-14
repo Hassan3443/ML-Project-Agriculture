@@ -1,4 +1,3 @@
-"""Turn a '# %%' delimited .py source file into a Jupyter notebook."""
 import io
 import json
 import sys
@@ -6,7 +5,6 @@ import pathlib
 import tokenize
 
 def strip_comments(code):
-    """Remove every # comment from a code cell, leaving strings untouched."""
     try:
         toks = list(tokenize.generate_tokens(io.StringIO(code).readline))
     except (tokenize.TokenError, IndentationError, SyntaxError):

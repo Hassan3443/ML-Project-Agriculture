@@ -1,4 +1,3 @@
-"""Dump an executed notebook as plain text (markdown + code + printed outputs) for review."""
 import json, sys
 
 nb = json.load(open(sys.argv[1]))
