@@ -1,0 +1,20 @@
+{
+  "label_names": {
+    "0": "not wheat related",
+    "1": "wheat related"
+  },
+  "vectorizer": "char_wb 3-5gram",
+  "vocabulary_size": 108567,
+  "best_C_logistic_regression": 10.0,
+  "best_C_linear_svm": 1.0,
+  "test_accuracy": {
+    "logistic_regression": 0.8341968911917098,
+    "linear_svm": 0.8536269430051814
+  },
+  "split_sizes": {
+    "train": 3600,
+    "validation": 771,
+    "test": 772
+  },
+  "n_texts": 5143
+}

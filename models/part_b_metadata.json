@@ -1,0 +1,39 @@
+{
+  "classes": [
+    "Bacterial Blight",
+    "Brown Streak Disease",
+    "Green Mottle",
+    "Healthy",
+    "Mosaic Disease"
+  ],
+  "image_size": [
+    128,
+    128
+  ],
+  "feature_dim": 1812,
+  "pca_components": 100,
+  "best_C": 0.01,
+  "best_knn": {
+    "k": 25,
+    "weights": "distance"
+  },
+  "test_accuracy": {
+    "logistic_regression": 0.3333333333333333,
+    "knn": 0.24444444444444444,
+    "kmeans_mapped": 0.3288888888888889
+  },
+  "silhouette": 0.04672056436538696,
+  "cluster_mapping": {
+    "0": "Bacterial Blight",
+    "1": "Brown Streak Disease",
+    "2": "Brown Streak Disease",
+    "3": "Mosaic Disease",
+    "4": "Brown Streak Disease"
+  },
+  "split_sizes": {
+    "train": 1050,
+    "validation": 225,
+    "test": 225
+  },
+  "n_images": 1500
+}
