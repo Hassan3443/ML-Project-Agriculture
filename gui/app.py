@@ -79,8 +79,9 @@ with tab_a:
         st.metric("Predicted yield (source units per unit area)", f"{pred:,.2f}")
         if meta_a["target_transform"] == "log1p":
             st.caption("The model was trained on log(1 + yield); the number shown is already mapped back.")
-        st.caption(f"Model: {model_a}. Test R2 of this model: "
-                   f"{[m['R2'] for m in meta_a['test_metrics'] if m['model'].startswith(model_a.split(' ')[0])]}")
+        r2_by_model = {m["model"]: m["R2"] for m in meta_a["test_metrics"]}
+        r2_key = "Linear Regression" if model_a.startswith("Linear") else next(k for k in r2_by_model if k.startswith("KNN"))
+        st.caption(f"{model_a} - test R2 {r2_by_model[r2_key]:.3f}, on a random split (see the notebook for the temporal split)")
 
 with tab_b:
     meta_b, models_b = load_part_b()
@@ -101,8 +102,9 @@ with tab_b:
                 if hasattr(pipe.named_steps["model"], "predict_proba"):
                     proba = pipe.predict_proba(features)[0]
                     st.bar_chart(pd.DataFrame({"probability": proba}, index=pipe.named_steps["model"].classes_))
-                st.caption(f"Model: {model_b}. Test accuracy of the two classifiers: "
-                           f"{meta_b['test_accuracy']}")
+                acc_key = "logistic_regression" if model_b.startswith("Logistic") else "knn"
+                st.caption(f"{model_b} - test accuracy {meta_b['test_accuracy'][acc_key]:.3f} "
+                           f"against a majority baseline of {meta_b['test_accuracy']['majority_baseline']:.2f}")
 
 with tab_c:
     meta_c, models_c = load_part_c()
