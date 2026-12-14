@@ -53,6 +53,36 @@ ARABIC_STOPWORDS = {
     "أي", "أيضا", "أيضاً", "حتى", "عند", "لقد", "هناك", "منذ", "خلال", "دون", "غير", "بن", "ابن",
 }
 
+SPANISH_STOPWORDS = {
+    "de", "la", "que", "el", "en", "y", "a", "los", "del", "se", "las", "por", "un", "para", "con", "una",
+    "su", "al", "lo", "como", "más", "pero", "sus", "le", "ya", "o", "este", "sí", "porque", "esta", "entre",
+    "cuando", "muy", "sin", "sobre", "también", "me", "hasta", "hay", "donde", "quien", "desde", "todo", "nos",
+    "durante", "todos", "uno", "les", "ni", "contra", "otros", "ese", "eso", "ante", "ellos", "e", "esto",
+}
+
+FRENCH_STOPWORDS = {
+    "le", "la", "les", "de", "des", "du", "un", "une", "et", "en", "est", "que", "qui", "dans", "pour",
+    "pas", "sur", "au", "aux", "avec", "ce", "ces", "il", "elle", "ils", "elles", "nous", "vous", "son",
+    "sa", "ses", "leur", "plus", "par", "se", "ne", "au", "été", "être", "ont", "cette", "comme", "mais",
+}
+
+PORTUGUESE_STOPWORDS = {
+    "de", "a", "o", "que", "e", "do", "da", "em", "um", "para", "com", "não", "uma", "os", "no", "se",
+    "na", "por", "mais", "as", "dos", "como", "mas", "ao", "ele", "das", "à", "seu", "sua", "ou", "ser",
+    "quando", "muito", "há", "nos", "já", "está", "eu", "também", "só", "pelo", "pela", "até", "isso",
+}
+
+RUSSIAN_STOPWORDS = {
+    "и", "в", "во", "не", "что", "он", "на", "я", "с", "со", "как", "а", "то", "все", "она", "так",
+    "его", "но", "да", "ты", "к", "у", "же", "вы", "за", "бы", "по", "только", "ее", "мне", "было",
+    "вот", "от", "меня", "еще", "нет", "о", "из", "ему", "теперь", "когда", "даже", "ну", "вдруг",
+    "ли", "если", "уже", "или", "ни", "быть", "был", "него", "до", "вас", "нибудь", "опять", "уж",
+    "вам", "ведь", "там", "потом", "себя", "ничего", "ей", "может", "они", "тут", "где", "есть",
+    "надо", "ней", "для", "мы", "тебя", "их", "чем", "была", "сам", "чтоб", "без", "будто", "чего",
+}
+
+MULTILINGUAL_STOPWORDS = SPANISH_STOPWORDS | FRENCH_STOPWORDS | PORTUGUESE_STOPWORDS | RUSSIAN_STOPWORDS
+
 _ARABIC_DIACRITICS = re.compile(r"[\u0617-\u061A\u064B-\u0652\u0670\u06D6-\u06ED]")
 _TATWEEL = re.compile(r"\u0640")
 
@@ -64,6 +94,18 @@ def normalise_arabic(text: str) -> str:
         for ch in src:
             text = text.replace(ch, dst)
     return text
+
+
+def build_stopwords(extra=None) -> set[str]:
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+    words = set(ENGLISH_STOP_WORDS) | ARABIC_STOPWORDS | MULTILINGUAL_STOPWORDS
+    if extra:
+        words |= set(extra)
+    return normalise_stopwords(words)
+
+
+def normalise_stopwords(words) -> set[str]:
+    return {normalise_arabic(w.lower()) for w in words}
 
 
 def clean_text(text: str, stopwords: set[str] | None = None) -> str:

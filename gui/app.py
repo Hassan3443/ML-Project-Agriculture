@@ -6,12 +6,11 @@ import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from common.mlfeatures import ARABIC_STOPWORDS, clean_text, extract_image_features, load_image
+from common.mlfeatures import build_stopwords, clean_text, extract_image_features, load_image
 
 MODEL_DIR = os.path.join(ROOT, "models")
 
@@ -112,7 +111,7 @@ with tab_c:
                         value="Egypt raised its wheat import target for the season as global prices fell.")
     model_c = st.radio("Model", list(models_c), horizontal=True, key="model_c")
     if st.button("Classify text", type="primary"):
-        cleaned = clean_text(text, set(ENGLISH_STOP_WORDS) | ARABIC_STOPWORDS)
+        cleaned = clean_text(text, build_stopwords())
         pipe = models_c[model_c]
         label = pipe.predict([cleaned])[0]
         st.metric("Predicted class", meta_c["label_names"][str(label)])

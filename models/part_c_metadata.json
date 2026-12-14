@@ -4,17 +4,20 @@
     "1": "wheat related"
   },
   "vectorizer": "char_wb 3-5gram",
-  "vocabulary_size": 108567,
+  "vocabulary_size": 108602,
   "best_C_logistic_regression": 10.0,
   "best_C_linear_svm": 1.0,
   "test_accuracy": {
-    "logistic_regression": 0.8341968911917098,
-    "linear_svm": 0.8536269430051814
+    "logistic_regression": 0.8335535006605019,
+    "linear_svm": 0.8348745046235139,
+    "majority_baseline": 0.619550858652576
   },
   "split_sizes": {
-    "train": 3600,
-    "validation": 771,
-    "test": 772
+    "train": 3644,
+    "validation": 742,
+    "test": 757
   },
-  "n_texts": 5143
+  "split_by_article": true,
+  "n_texts": 5143,
+  "n_articles": 2643
 }
