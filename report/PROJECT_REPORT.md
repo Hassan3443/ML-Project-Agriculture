@@ -117,8 +117,8 @@ of the variance.
 ![Confusion matrices](../screenshots/part_b_confusion_matrices.png)
 
 Logistic Regression, per class (test, 45 images each): Bacterial Blight P 0.517 / R 0.333 / F1 0.405; Brown Streak
-0.366 / 0.333 / 0.349; Green Mottle 0.283 / 0.289 / 0.286; Healthy 0.341 / 0.333 / 0.337; Mosaic 0.258 / 0.378 / 0.308.
-Macro averages: precision 0.351, recall 0.333, F1 0.337.
+0.366 / 0.333 / 0.349; Green Mottle 0.283 / 0.289 / 0.286; Healthy 0.349 / 0.333 / 0.341; Mosaic 0.258 / 0.378 / 0.306.
+Macro averages: precision 0.354, recall 0.333, F1 0.337.
 
 K-Means, cluster to label mapping (from the training images): cluster 0 -> Bacterial Blight (213 images, 39.0% pure),
 cluster 1 -> Brown Streak (135, 25.2%), cluster 2 -> Brown Streak (122, 26.2%), cluster 3 -> Mosaic (409, 29.6%),
