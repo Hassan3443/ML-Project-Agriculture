@@ -338,7 +338,130 @@ with open(f"{MODEL_DIR}/part_c_metadata.json", "w") as f:
 print(json.dumps(metadata, indent=2))
 
 # %% [markdown]
-# ## 12. What the numbers say
+# ## 12. Bonus - Voting ensemble over the two models
+#
+# The brief gives bonus marks for combining models, provided the ensemble is compared with its base models on the same
+# test set. Both base models are already tuned, so the ensemble has nothing new to fit: it simply takes the class that
+# the majority of its members vote for. Hard voting is used because `LinearSVC` has no `predict_proba`, and inventing
+# probabilities for it would make the combination something other than the plain vote the brief describes.
+#
+# The members are the exact configurations chosen in sections 6 and 7, refitted on the same training chunks, so the
+# only thing that changes is how their two opinions are combined.
+
+# %%
+from sklearn.ensemble import VotingClassifier
+from sklearn.metrics import f1_score
+
+voting = VotingClassifier(
+    estimators=[
+        ("logistic_regression", LogisticRegression(C=best_C_lr, max_iter=5000, random_state=RANDOM_STATE)),
+        ("linear_svm", LinearSVC(C=best_C_svm, max_iter=20000, random_state=RANDOM_STATE)),
+    ],
+    voting="hard",
+)
+voting.fit(X_train_t, y_train)
+
+validation_table = pd.DataFrame([
+    {"model": "Logistic Regression", "validation_accuracy": accuracy_score(y_val, lr_final.predict(X_val_t))},
+    {"model": "Linear SVM", "validation_accuracy": accuracy_score(y_val, svm_final.predict(X_val_t))},
+    {"model": "Voting ensemble", "validation_accuracy": accuracy_score(y_val, voting.predict(X_val_t))},
+])
+print(validation_table.round(4).to_string(index=False))
+print()
+
+voting_val = accuracy_score(y_val, voting.predict(X_val_t))
+better_base = max(accuracy_score(y_val, lr_final.predict(X_val_t)), accuracy_score(y_val, svm_final.predict(X_val_t)))
+print(f"best base model on validation = {better_base:.4f}, ensemble = {voting_val:.4f}")
+print("the ensemble beats the best base model on validation:", bool(voting_val > better_base))
+print("so it is carried forward for the comparison the brief asks for, not adopted as the final model.")
+
+# %% [markdown]
+# ## 13. Bonus - the ensemble against the base models on the test set
+#
+# One table, one test set, three models. The paired-error test says whether the vote actually differs from its better
+# member or only reproduces it.
+
+# %%
+voting_pred = voting.predict(X_test_t)
+voting_acc, voting_cm = evaluate("Voting ensemble (Logistic Regression + Linear SVM, hard)", y_test, voting_pred)
+
+ensemble_table = pd.DataFrame([
+    {"model": "Logistic Regression", "test_accuracy": lr_acc,
+     "macro_f1": f1_score(y_test, lr_pred, average="macro"),
+     "positive_f1": f1_score(y_test, lr_pred, pos_label=1)},
+    {"model": "Linear SVM", "test_accuracy": svm_acc,
+     "macro_f1": f1_score(y_test, svm_pred, average="macro"),
+     "positive_f1": f1_score(y_test, svm_pred, pos_label=1)},
+    {"model": "Voting ensemble", "test_accuracy": voting_acc,
+     "macro_f1": f1_score(y_test, voting_pred, average="macro"),
+     "positive_f1": f1_score(y_test, voting_pred, pos_label=1)},
+])
+print(ensemble_table.round(4).to_string(index=False))
+
+# %%
+def mcnemar_between(pred_a, pred_b, y_true):
+    a_only = int(((pred_a != y_true) & (pred_b == y_true)).sum())
+    b_only = int(((pred_a == y_true) & (pred_b != y_true)).sum())
+    stat = (abs(a_only - b_only) - 1) ** 2 / max(a_only + b_only, 1)
+    return a_only, b_only, float(chi2.sf(stat, df=1))
+
+
+for name, base_pred in [("Logistic Regression", lr_pred), ("Linear SVM", svm_pred)]:
+    a_only, b_only, p = mcnemar_between(voting_pred, base_pred, y_test)
+    print(f"ensemble vs {name}: ensemble wrong and base right = {a_only}, base wrong and ensemble right = {b_only}, p = {p:.4f}")
+
+print()
+print("chunks where the ensemble and the Logistic Regression model disagree:",
+      int((voting_pred != lr_pred).sum()), "of", n)
+
+# %%
+fig, axes = plt.subplots(1, 3, figsize=(15, 4.4))
+for ax, (name, cm, acc) in zip(axes, [("Logistic Regression", lr_cm, lr_acc),
+                                      ("Linear SVM", svm_cm, svm_acc),
+                                      ("Voting ensemble", voting_cm, voting_acc)]):
+    sns.heatmap(cm, annot=True, fmt="d", cmap="Purples", cbar=False, xticklabels=class_names,
+                yticklabels=class_names, ax=ax)
+    ax.set_title(f"{name}\ntest accuracy = {acc:.3f}")
+    ax.set_xlabel("predicted")
+    ax.set_ylabel("actual")
+fig.tight_layout()
+plt.savefig(f"{SHOT_DIR}/part_c_ensemble_confusion_matrices.png", dpi=140, bbox_inches="tight")
+plt.show()
+
+# %% [markdown]
+# ## 14. Bonus - the Arabic subset on its own
+#
+# The corpus is multilingual and the cleaning already handles Arabic script, so the Arabic chunks can be scored
+# separately to show the model is not only working on the Latin text. This is a slice of the same test set, not a
+# separate Arabic dataset, so it earns only part of the third bonus item and is reported as a slice.
+
+# %%
+test_scripts = raw.loc[test_mask, "script"].to_numpy()
+arabic_mask = test_scripts == "Arabic"
+print("chunks per script in the test set:", dict(pd.Series(test_scripts).value_counts()))
+
+ARABIC_MINIMUM = 100
+if int(arabic_mask.sum()) >= ARABIC_MINIMUM:
+    arabic_table = pd.DataFrame([
+        {"model": "Logistic Regression", "arabic_test_accuracy": accuracy_score(y_test[arabic_mask], lr_pred[arabic_mask]),
+         "chunks": int(arabic_mask.sum())},
+        {"model": "Linear SVM", "arabic_test_accuracy": accuracy_score(y_test[arabic_mask], svm_pred[arabic_mask]),
+         "chunks": int(arabic_mask.sum())},
+        {"model": "Voting ensemble", "arabic_test_accuracy": accuracy_score(y_test[arabic_mask], voting_pred[arabic_mask]),
+         "chunks": int(arabic_mask.sum())},
+    ])
+    print(arabic_table.round(4).to_string(index=False))
+    print()
+    print("accuracy on the non-Arabic chunks of the same test set:")
+    print("Logistic Regression", round(accuracy_score(y_test[~arabic_mask], lr_pred[~arabic_mask]), 4),
+          "| Linear SVM", round(accuracy_score(y_test[~arabic_mask], svm_pred[~arabic_mask]), 4),
+          "| Voting ensemble", round(accuracy_score(y_test[~arabic_mask], voting_pred[~arabic_mask]), 4))
+else:
+    print(f"only {int(arabic_mask.sum())} Arabic chunks in the test set, below the {ARABIC_MINIMUM} needed to read a")
+    print("rate without it being noise, so no Arabic-only number is reported.")
+
+# %% [markdown]
+# ## 15. What the numbers say
 #
 # The two models land at 83.4% (Logistic Regression) and 83.5% (Linear SVM) on 757 test chunks, against a 62.0%
 # majority-class baseline. The gap between them is one text out of 757, and McNemar on their paired errors gives p = 1.0,
@@ -357,3 +480,17 @@ print(json.dumps(metadata, indent=2))
 # is inside the +/-2.7 point interval on the overall figure - the models handle the three scripts about equally well
 # rather than favouring one. Training accuracy is 0.996 for both models, so the 108,602-feature matrix is memorised in
 # full while held-out accuracy stays at 0.83: this is a high-variance regime, and regularisation is doing the work.
+#
+# The voting ensemble in sections 12 and 13 did not improve anything, and the numbers say so at every stage. On the
+# validation set it scores 0.8410 against 0.8450 for Logistic Regression, so it is already behind its own best member
+# before the test set is touched. On the test set it edges ahead at 0.8362 against 0.8349 and 0.8336, which is one text
+# out of 757 over the better base model, and McNemar on the paired errors gives p = 0.68 against Logistic Regression and
+# p = 1.00 against the SVM. The ensemble and Logistic Regression disagree on six chunks in total. That is the expected
+# result for hard voting between two linear models fitted on the same 108,602 features: when both members make nearly
+# the same mistakes, a majority vote has almost nothing to correct. The honest reading is that voting bought no accuracy
+# here, and the reason is that the two members are not diverse enough for the combination to help.
+#
+# The Arabic slice in section 14 is the one place where the corpus supports a language claim. Of the 757 test chunks,
+# 122 are Arabic, and Logistic Regression scores 0.8525 on them against 0.8299 on the other 635, so the Arabic
+# preprocessing is not costing accuracy. This is a slice of the multilingual test set rather than a separate Arabic
+# dataset, so it should be read as evidence that the cleaning handles Arabic well, not as a standalone Arabic model.
