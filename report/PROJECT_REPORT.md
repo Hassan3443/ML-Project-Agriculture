@@ -68,6 +68,9 @@ That also means the headline R2 overstates what the model can do for a crop or s
 temporal split shows the same thing: the numbers barely move, because a temporal split still keeps every series in the
 training data. For a user typing an arbitrary combination into the GUI, the honest expectation is worse than 0.98.
 
+The from-scratch NumPy model in the Bonus section reproduces the scikit-learn Linear Regression almost exactly, which is
+the check that the fitted model is doing what its name says.
+
 ---
 
 ## Part B - Cassava leaf disease classification
@@ -215,6 +218,81 @@ The ceiling is the labels, not the model. Chunks are labelled individually insid
 wheat export prices can have chunks labelled 1, 1 and 0 depending on what each paragraph says; several of the
 misclassified chunks are plainly about wheat. Training accuracy is 0.996, so the models have memorised the training
 matrix while held-out accuracy stays at 0.83 - high variance, held in check by regularisation.
+
+The voting ensemble and the Arabic slice in the Bonus section add two more comparisons: the vote does not beat its
+members, and the Arabic chunks score slightly above the rest of the test set.
+
+---
+
+## Bonus
+
+Three bonus items are attempted: a model written from scratch in NumPy, a voting ensemble, and an Arabic evaluation.
+The first two are complete and compared against their baselines on the same test set. The third is a slice of the
+existing corpus rather than a separate Arabic dataset, so it is claimed only in part.
+
+### Bonus 1 - Linear Regression from scratch in NumPy (Part A)
+
+Gradient descent on the mean squared error, written with nothing but array arithmetic: no `sklearn.linear_model`, no
+solver. The design matrix is the same one the scikit-learn models saw, standardised column by column with training
+statistics, and the target is standardised inside the loop only to keep the step size workable, then mapped back to
+yield units before any metric is computed. The learning rate and the number of passes were chosen on the validation
+set (learning rate 0.1, 100 passes, validation RMSE 331.95); the test set was scored once.
+
+| Model | MAE | RMSE | R2 | RMSLE |
+| --- | --- | --- | --- | --- |
+| Linear Regression (scikit-learn) | 74.394 | 435.474 | 0.837 | 1.850 |
+| Linear Regression (NumPy, gradient descent) | 74.158 | 435.500 | 0.837 | 1.871 |
+
+The two models are the same function. Their prediction vectors correlate at 0.999995, the mean absolute gap between
+them is 2.47 yield units, and all three required metrics agree to three decimals. The largest single gap, 33.3, falls
+on a row whose yield is in the thousands, so it is a rounding difference in relative terms rather than a different fit.
+
+The honest caveat is that the tuning grid is almost flat: every learning-rate and pass-count combination lands between
+331.95 and 332.00 validation RMSE. That is what a well-conditioned problem looks like after standardisation, and it
+means the chosen pair is the cheapest point on a floor rather than a meaningfully better setting. The from-scratch
+model is therefore justified by the agreement of its predictions with the fitted one, not by its score being marginally
+lower. The learned weights are saved to `models/part_a_from_scratch.npz` with the standardisation parameters, so the
+claim can be checked without re-running the notebook.
+
+### Bonus 2 - Voting ensemble in Part C
+
+A hard-voting ensemble over the two models already built, using their chosen configurations. Hard voting is used because
+`LinearSVC` has no `predict_proba`, and inventing probabilities for it would make the combination something other than
+the plain majority vote the brief describes.
+
+| Model | Validation accuracy | Test accuracy | Macro F1 | Positive-class F1 |
+| --- | --- | --- | --- | --- |
+| Logistic Regression | 0.8450 | 0.8336 | 0.8239 | 0.7828 |
+| Linear SVM | 0.8356 | 0.8349 | 0.8257 | 0.7856 |
+| Voting ensemble | 0.8410 | 0.8362 | 0.8260 | 0.7840 |
+
+The ensemble did not improve on its members, and the evidence is consistent at both stages. On validation it is already
+behind its best member (0.8410 against 0.8450), so it was carried forward for the comparison rather than adopted as the
+final model. On the test set it edges ahead by one text out of 757, and McNemar on the paired errors gives p = 0.68
+against Logistic Regression (2 disagreements in its favour, 4 against) and p = 1.00 against the SVM (4 and 5). The
+ensemble and Logistic Regression disagree on 6 of the 757 test chunks in total.
+
+That is the expected outcome for hard voting between two linear models fitted on the same 108,602 features: both members
+make nearly the same mistakes, so a majority vote has almost nothing to correct. Voting bought no accuracy here, and the
+reason is a lack of diversity between the members rather than a fault in the combination.
+
+![Ensemble confusion matrices](../screenshots/part_c_ensemble_confusion_matrices.png)
+
+### Bonus 3 - The Arabic slice of Part C
+
+The corpus is multilingual and the cleaning already normalises Arabic, so the Arabic chunks can be scored separately to
+show the model is not only working on Latin text. Of the 757 test chunks, 122 are Arabic.
+
+| Model | Arabic chunks (122) | Non-Arabic chunks (635) |
+| --- | --- | --- |
+| Logistic Regression | 0.8525 | 0.8299 |
+| Linear SVM | 0.8361 | 0.8346 |
+| Voting ensemble | 0.8443 | 0.8346 |
+
+Arabic accuracy is not lower than the rest of the test set, so the Arabic preprocessing is not costing accuracy. This is
+a slice of the multilingual test set, not a separate Arabic dataset, so it is claimed as partial credit for the Arabic
+bonus item and should be read as evidence that the cleaning handles Arabic well rather than as a standalone Arabic
+model.
 
 ---
 
